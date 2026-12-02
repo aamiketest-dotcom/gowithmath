@@ -1,8 +1,13 @@
 # 드라이브 화면 파일(설정 탭 '화면 파일 ID')을 gowithmath.com(index.html)으로 가져옴
-# Actions 탭에서 'Run workflow'를 누르면 실행
+# 10분마다 저절로 확인 (화면이 바뀌었을 때만 올림) + Actions 탭 'Run workflow'로 바로 실행도 가능 (2026-12-02)
 name: sync-screen
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/10 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-screen.yml']
 permissions:
   contents: write
 concurrency: sync-screen
