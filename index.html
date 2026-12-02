@@ -144,7 +144,7 @@ function applyBoot(r,quiet){
   if(!(quiet&&typing()))render();
 }
 /* 문제 진단: 오류를 서버 실행 기록에 남김 (선생님이 볼 수 있게) */
-var GWM_VER='v44';
+var GWM_VER='v47';
 function report(where,e){try{fetch(GWM_API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:'__log',args:[where,String(e&&(e.stack||e.message)||e).slice(0,800),navigator.userAgent,GWM_VER]})});}catch(x){}}
 window.addEventListener('error',function(ev){report('error',ev.error||ev.message);});
 window.addEventListener('unhandledrejection',function(ev){report('promise',ev.reason);});
@@ -551,7 +551,7 @@ function openSol(round,key){
   if(!x||x.locked){toast('볼 수 없는 회차예요.');go('sol');return;}
   var hit=((d.solutions||{})[round]||[]).filter(function(y){return y.key===String(key);})[0];
   if(!hit){toast('영상이 없는 번호예요.');go('sol');return;}
-  var name=hit.book==='워크북'?'워크북 ':hit.part+' ';
+  var name=hit.book!=='개념교재'?hit.book+' ':hit.part+' ';
   startVideo(round,hit.key,{url:hit.url,youtubeId:ytIdOf(hit.url),title:round+'회 '+name+hit.no+'번 해설',date:x.date,resume:0,kind:hit.key},'sol');
 }
 function viewVideo(){
@@ -610,12 +610,12 @@ function viewSol(){
   var d=S.data,h='';solLoadMeta();
   var rs=d.rounds.filter(function(r){return (d.solutions[r.n]||[]).length||(r.links&&r.links.sheet);});
   h+='<div><div style="font-size:20px;font-weight:800">교재 해설영상</div><div class="muted">파란 번호를 누르면 그 문제 해설영상이 나와요</div></div>';
-  if(!rs.length)return h+'<div class="empty">아직 올라온 해설영상·워크북 해설지가 없어요.</div>';
+  if(!rs.length)return h+'<div class="empty">아직 올라온 해설영상·워크북 해설지가 없어요.</div>'+'<a class="card" href="javascript:void 0" onclick="askFromSolEmpty()" style="flex-direction:row;align-items:center;gap:12px;color:var(--ink);border:1.5px solid var(--blue)"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="ttl">문제 질문하기</span><span class="muted" style="font-size:13px">모르는 문제 번호를 골라 선생님께 질문해요. 사진도 붙일 수 있어요.</span></span><span style="color:var(--blue);font-weight:700">›</span></a>';
   if(S.solRound==null||!rs.some(function(r){return r.n===S.solRound;})){var op=rs.filter(function(r){return !r.locked;});S.solRound=(op.length?op[op.length-1]:rs[rs.length-1]).n;}
   if(!S.solBook)S.solBook='개념교재';
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+rs.map(function(r){return '<button class="pick'+(S.solRound===r.n?' on':'')+'" style="padding:0 14px'+(r.locked?';color:#A6AEB9':'')+'" onclick="S.solRound='+r.n+';render()">'+r.n+'회'+(r.locked?' 결석':'')+'</button>';}).join('')+'</div>';
-  var cE=solOf(S.solRound,'개념교재').length,cW=solOf(S.solRound,'워크북').length;
-  h+='<div class="seg"><button class="'+(S.solBook==='개념교재'?'on':'')+'" onclick="S.solBook=\'개념교재\';render()">개념교재'+(cE?' '+cE:'')+'</button><button class="'+(S.solBook==='워크북'?'on':'')+'" onclick="S.solBook=\'워크북\';render()">워크북'+(cW?' '+cW:'')+(((d.rounds[S.solRound-1]||{}).links||{}).sheet&&!(d.rounds[S.solRound-1]||{}).locked?' · 해설지':'')+'</button></div>';
+  var cE=solOf(S.solRound,'개념교재').length,cW=solOf(S.solRound,'워크북').length,cR=solOf(S.solRound,'공수리뷰').length;
+  h+='<div class="seg"><button class="'+(S.solBook==='개념교재'?'on':'')+'" onclick="S.solBook=\'개념교재\';render()">개념교재'+(cE?' '+cE:'')+'</button><button class="'+(S.solBook==='워크북'?'on':'')+'" onclick="S.solBook=\'워크북\';render()">워크북'+(cW?' '+cW:'')+(((d.rounds[S.solRound-1]||{}).links||{}).sheet&&!(d.rounds[S.solRound-1]||{}).locked?' · 해설지':'')+'</button><button class="'+(S.solBook==='공수리뷰'?'on':'')+'" onclick="S.solBook=\'공수리뷰\';render()">공수리뷰'+(cR?' '+cR:'')+'</button></div>';
   h+='<div class="field"><input id="solq" inputmode="numeric" placeholder="문제 번호로 찾기" value="'+esc(S.solQ||'')+'" oninput="S.solQ=this.value.trim();$(\'solbody\').innerHTML=solBody()"></div>';
   return h+'<div id="solbody" style="display:flex;flex-direction:column;gap:14px">'+solBody()+'</div>';
 }
@@ -633,7 +633,7 @@ function solGrid(n,list,from,to){
 }
 function solBody(){
   var d=S.data,n=S.solRound,r=d.rounds[n-1]||{},q=S.solQ||'',h='';
-  var askBtn='<a class="card" href="javascript:void 0" onclick="askFrom('+n+',\''+(S.solBook==='워크북'?'워크북':'예제')+'\',null,\'sol\')" style="flex-direction:row;align-items:center;gap:12px;color:var(--ink);border:1.5px solid var(--blue)"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="ttl">문제 질문하기</span><span class="muted" style="font-size:13px">영상이 없거나 봐도 모르겠는 문제는 번호를 골라 선생님께 질문해요</span></span><span style="color:var(--blue);font-weight:700">›</span></a>';
+  var askBtn='<a class="card" href="javascript:void 0" onclick="askFrom('+n+',\''+(S.solBook==='워크북'?'워크북':S.solBook==='공수리뷰'?'공수리뷰':'예제')+'\',null,\'sol\')" style="flex-direction:row;align-items:center;gap:12px;color:var(--ink);border:1.5px solid var(--blue)"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="ttl">문제 질문하기</span><span class="muted" style="font-size:13px">영상이 없거나 봐도 모르겠는 문제는 번호를 골라 선생님께 질문해요</span></span><span style="color:var(--blue);font-weight:700">›</span></a>';
   if(r.locked)return '<div class="card" style="align-items:center;text-align:center;border-style:dashed">'+ICON.lock+'<b>결석한 회차예요</b><span class="muted">결석한 회차의 해설영상은 볼 수 없어요</span></div>'+askBtn;
   var head='<span style="font-size:16px;font-weight:800">'+n+'회'+(r.range?' · '+esc(r.range):'')+'</span>';
   var pdf=r.links&&r.links.sheet?'<a class="card" href="'+esc(r.links.sheet)+'" target="_blank" rel="noopener" style="flex-direction:row;align-items:center;gap:12px;color:var(--ink);padding:14px 16px"><span style="width:40px;height:40px;border-radius:8px;background:var(--blue-l);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none">PDF</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">'+n+'회 워크북 해설지</b><span class="muted" style="font-size:12px">나눠 준 워크북 해설지와 같은 파일이에요</span></span><span style="color:var(--blue);font-weight:700">열기 ↗</span></a>':'';
@@ -642,6 +642,15 @@ function solBody(){
     var W=solOf(n,'워크북'),wb=Math.max(Number(S.solMeta&&S.solMeta.wb)||40,solMax(W));
     h+='<div class="card"><div class="row">'+head+'<span style="font-size:13px;font-weight:700;color:var(--blue)">영상 '+W.length+'개</span></div><span class="muted" style="font-size:12px">워크북 1~'+wb+'번</span>';
     h+=W.length?solGrid(n,W,1,wb):'<div class="muted">이 회차 워크북 해설영상은 아직 없어요</div>';
+    h+='</div>';
+    return h+legend()+askBtn;
+  }
+  // 공수리뷰 (2026-12-02): 번호판은 그 회차 범위 (회차-1)×10+1 ~ 회차×10, 범위 밖 번호도 보이게
+  if(S.solBook==='공수리뷰'){
+    var R=solOf(n,'공수리뷰'),rf=(n-1)*10+1,rt=n*10,rmin=solMin(R),rmax=solMax(R);
+    if(rmin&&rmin<rf)rf=rmin;if(rmax>rt)rt=rmax;
+    h+='<div class="card"><div class="row">'+head+'<span style="font-size:13px;font-weight:700;color:var(--blue)">영상 '+R.length+'개</span></div><span class="muted" style="font-size:12px">공수리뷰 '+rf+'~'+rt+'번</span>';
+    h+=R.length?solGrid(n,R,rf,rt):'<div class="muted">이 회차 공수리뷰 해설영상은 아직 없어요</div>';
     h+='</div>';
     return h+legend()+askBtn;
   }
@@ -731,8 +740,10 @@ function askFrom(round,book,no,back){
     else{var t=String(A.typed[k]||'');if((', '+t+',').indexOf(', '+no+',')<0)A.typed[k]=t?t+', '+no:String(no);}}
   go('ask',{askBack:back||'apply'});
 }
+// 해설영상이 하나도 없는 반: 기본 회차·교재로 질문 화면 열기 (2026-11-29)
+function askFromSolEmpty(){if(S.ask&&S.ask.done)S.ask=null;var A=askState();askFrom(A.round,A.book,null,'sol');}
 function askFromVideo(){
-  var p=String(V&&V.kind||'').split('|'),book=p[1]==='W'?'워크북':p[1]==='P'?'연습문제':'예제',round=V.round,no=p.slice(2).join('|');
+  var p=String(V&&V.kind||'').split('|'),book=p[1]==='W'?'워크북':p[1]==='R'?'공수리뷰':p[1]==='P'?'연습문제':'예제',round=V.round,no=p.slice(2).join('|');
   S.solMeta=null;stopPlayer();V=null;askFrom(round,book,no,'sol');
 }
 function askTyped(v){var A=S.ask;A.typed[askKey(A.round,A.book)]=v;var b=$('askbasket');if(b)b.innerHTML=askBasket();}
