@@ -144,7 +144,7 @@ function applyBoot(r,quiet){
   if(!(quiet&&typing()))render();
 }
 /* 문제 진단: 오류를 서버 실행 기록에 남김 (선생님이 볼 수 있게) */
-var GWM_VER='v47';
+var GWM_VER='v48';
 function report(where,e){try{fetch(GWM_API,{method:'POST',credentials:'omit',body:JSON.stringify({fn:'__log',args:[where,String(e&&(e.stack||e.message)||e).slice(0,800),navigator.userAgent,GWM_VER]})});}catch(x){}}
 window.addEventListener('error',function(ev){report('error',ev.error||ev.message);});
 window.addEventListener('unhandledrejection',function(ev){report('promise',ev.reason);});
@@ -612,10 +612,10 @@ function viewSol(){
   h+='<div><div style="font-size:20px;font-weight:800">교재 해설영상</div><div class="muted">파란 번호를 누르면 그 문제 해설영상이 나와요</div></div>';
   if(!rs.length)return h+'<div class="empty">아직 올라온 해설영상·워크북 해설지가 없어요.</div>'+'<a class="card" href="javascript:void 0" onclick="askFromSolEmpty()" style="flex-direction:row;align-items:center;gap:12px;color:var(--ink);border:1.5px solid var(--blue)"><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="ttl">문제 질문하기</span><span class="muted" style="font-size:13px">모르는 문제 번호를 골라 선생님께 질문해요. 사진도 붙일 수 있어요.</span></span><span style="color:var(--blue);font-weight:700">›</span></a>';
   if(S.solRound==null||!rs.some(function(r){return r.n===S.solRound;})){var op=rs.filter(function(r){return !r.locked;});S.solRound=(op.length?op[op.length-1]:rs[rs.length-1]).n;}
-  if(!S.solBook)S.solBook='개념교재';
+  if(!S.solBook)S.solBook='워크북';   // 해설영상 탭은 워크북부터 (2026-12-05)
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+rs.map(function(r){return '<button class="pick'+(S.solRound===r.n?' on':'')+'" style="padding:0 14px'+(r.locked?';color:#A6AEB9':'')+'" onclick="S.solRound='+r.n+';render()">'+r.n+'회'+(r.locked?' 결석':'')+'</button>';}).join('')+'</div>';
   var cE=solOf(S.solRound,'개념교재').length,cW=solOf(S.solRound,'워크북').length,cR=solOf(S.solRound,'공수리뷰').length;
-  h+='<div class="seg"><button class="'+(S.solBook==='개념교재'?'on':'')+'" onclick="S.solBook=\'개념교재\';render()">개념교재'+(cE?' '+cE:'')+'</button><button class="'+(S.solBook==='워크북'?'on':'')+'" onclick="S.solBook=\'워크북\';render()">워크북'+(cW?' '+cW:'')+(((d.rounds[S.solRound-1]||{}).links||{}).sheet&&!(d.rounds[S.solRound-1]||{}).locked?' · 해설지':'')+'</button><button class="'+(S.solBook==='공수리뷰'?'on':'')+'" onclick="S.solBook=\'공수리뷰\';render()">공수리뷰'+(cR?' '+cR:'')+'</button></div>';
+  h+='<div class="seg"><button class="'+(S.solBook==='워크북'?'on':'')+'" onclick="S.solBook=\'워크북\';render()">워크북'+(cW?' '+cW:'')+(((d.rounds[S.solRound-1]||{}).links||{}).sheet&&!(d.rounds[S.solRound-1]||{}).locked?' · 해설지':'')+'</button><button class="'+(S.solBook==='개념교재'?'on':'')+'" onclick="S.solBook=\'개념교재\';render()">개념교재'+(cE?' '+cE:'')+'</button><button class="'+(S.solBook==='공수리뷰'?'on':'')+'" onclick="S.solBook=\'공수리뷰\';render()">공수리뷰'+(cR?' '+cR:'')+'</button></div>';
   h+='<div class="field"><input id="solq" inputmode="numeric" placeholder="문제 번호로 찾기" value="'+esc(S.solQ||'')+'" oninput="S.solQ=this.value.trim();$(\'solbody\').innerHTML=solBody()"></div>';
   return h+'<div id="solbody" style="display:flex;flex-direction:column;gap:14px">'+solBody()+'</div>';
 }
